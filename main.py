@@ -1,6 +1,6 @@
-# Pioneer Clicker, Step 2: Put Pete on the Screen
+# Pioneer Clicker, Step 5: Prices That Grow (the Finished Game)
 # Replace EVERYTHING in main.py with this whole program.
-# Lines ending in NEW or CHANGED are different from Step 1.
+# Lines ending in NEW or CHANGED are different from Step 4.
 
 import os
 import pygame
@@ -14,17 +14,28 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 pygame.init()                                  # Start PyGame so we can use it
 screen = pygame.display.set_mode((600, 700))   # Create a 600 by 700 pixel window
 pygame.display.set_caption("Pioneer Clicker")  # Text shown in the window's title bar
-font = pygame.font.Font(None, 48)              # Default font, size 48   # NEW
+font = pygame.font.Font(None, 48)              # Default font, size 48
 clock = pygame.time.Clock()                    # Controls how fast the loop runs
 
-# Load Pete's picture. The file is 535 x 466 pixels, too big for the window,
-# so we shrink it to 300 x 261 (same shape, just smaller).
-click_img = pygame.image.load("pete.png")                       # NEW
-click_img = pygame.transform.scale(click_img, (300, 300))         # NEW
+# Load Pete's picture and the Store logo (the upgrade button).
+# Pete's file is 535 x 466 pixels, too big for the window, so we shrink it.
+click_img = pygame.image.load("brookie.jpg")
+logo_img = pygame.image.load("store.jpg")
+click_img = pygame.transform.scale(click_img, (300, 261))
+logo_img = pygame.transform.scale(logo_img, (130, 130))
 
 # A "rect" is a rectangle that holds the position and size of an image.
 # We use rects to know where to draw images and to detect mouse clicks.
-click_rect = click_img.get_rect(topleft=(150, 30))    # NEW: Pete sits near the top
+click_rect = click_img.get_rect(topleft=(150, 30))    # Pete sits near the top
+logo_rect = logo_img.get_rect(topleft=(450, 550))     # Store sits in the bottom-right corner
+
+# === GAME VARIABLES ===
+score = 0     # How many points the player has earned
+ppc = 1       # Points Per Click, how much each click is worth
+cost = 100    # How much the next upgrade costs
+last_click_time = None   # Tracks when the player last clicked Pete
+speed_combo = 0          # How many fast clicks in a row
+max_speed_bonus = 10     # Prevent the bonus from growing forever
 
 # === MAIN GAME LOOP ===
 # This loop runs over and over until the player closes the window.
@@ -37,16 +48,48 @@ while running:
         if event.type == pygame.QUIT:
             running = False                  # Player clicked the X to close the window
 
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            # Did the player click on Pete?
+            # collidepoint checks if the mouse position is inside the rect.
+            if click_rect.collidepoint(event.pos):
+                now = pygame.time.get_ticks()
+
+                # Quick consecutive clicks build a speed bonus.
+                if last_click_time is not None and now - last_click_time <= 600:
+                    speed_combo = min(speed_combo + 1, max_speed_bonus)
+                else:
+                    speed_combo = 0
+
+                last_click_time = now
+                speed_bonus = speed_combo
+                score = score + ppc + speed_bonus
+
+            # Did the player click on the logo AND have enough score to afford it?
+            if logo_rect.collidepoint(event.pos) and score >= cost:
+                score = score - cost         # Pay the cost
+                ppc = ppc + 1                # Each click is now worth one more point
+                cost = int(cost * 1.5)       # NEW: next upgrade costs 50 percent more
+
     # --- Draw everything to the screen ---
     # Always fill the background first, otherwise old frames stay visible.
     screen.fill((255, 255, 255))             # White. Colors are (Red, Green, Blue).
 
     # blit means "paste this image onto the screen at this position".
-    screen.blit(click_img, click_rect)                   # NEW
+    screen.blit(click_img, click_rect)
+
+    if last_click_time is not None and pygame.time.get_ticks() - last_click_time > 1000:
+        speed_combo = 0
 
     # font.render turns a string into a text image. Then we blit it onto the screen.
     # The True means "smooth the edges". (0, 0, 0) is black.
-    screen.blit(font.render("Score: 0", True, (0, 0, 0)), (200, 360))   # NEW
+    screen.blit(font.render(f"Score: {score}", True, (0, 0, 0)), (200, 360))
+    screen.blit(font.render(f"PPC: {ppc}", True, (0, 0, 0)), (200, 410))
+    screen.blit(font.render(f"Speed Bonus: +{speed_combo}", True, (0, 0, 0)), (200, 460))
+    screen.blit(font.render(f"Upgrade: {cost}", True, (0, 0, 0)), (200, 510))
+
+    # Only show the logo (the upgrade button) when the player can afford it.
+    if score >= cost:                                               # NEW
+        screen.blit(logo_img, logo_rect)                            # CHANGED: indented
 
     # Tell PyGame to actually show everything we just drew this frame.
     pygame.display.flip()
@@ -58,4 +101,4 @@ while running:
 # When the loop ends, shut PyGame down cleanly.
 pygame.quit()
 
-# ----- end of Step 2 -----
+# ----- end of Step 5 -----
